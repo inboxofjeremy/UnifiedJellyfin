@@ -38,12 +38,12 @@ This deployment packages the upstream [Jellyswarrm](https://github.com/LLukas22/
 
 ## Add the three source servers
 
-In the Jellyswarrm admin UI, open **Servers → Add server**. Add each endpoint using the exact base URL shown below, without an extra path:
+In the Jellyswarrm admin UI, open **Servers → Add server**. Add each endpoint using the Jellyfin-compatible listener address, not the normal Silo web/API listener. Silo's default Jellyfin-compatible port is **8096** and that listener uses plain HTTP. The example addresses below assume that port is reachable from Railway:
 
 | Display name | Server URL | Streaming |
 |---|---|---|
-| Plexy | `https://silo.nimrod.to` | **Redirect** |
-| Binge | `https://bmsilo1.appboxmanager.xyz` | **Redirect** |
+| Plexy | `http://silo.nimrod.to:8096`* | **Redirect** |
+| Binge | `http://bmsilo1.appboxmanager.xyz:8096`* | **Redirect** |
 | Void | `https://jellyfin.voidmedia.co.uk` | **Redirect** |
 
 Silo exposes a documented Jellyfin-compatibility API. For a PIN-protected Silo profile, its Jellyfin sign-in contract uses the profile-qualified username `account#Profile` and the account password with the profile PIN appended as `password#PIN`. Use the exact account/profile values for each Silo server. Do not put credentials in this repository or in a GitHub file.
@@ -51,6 +51,8 @@ Silo exposes a documented Jellyfin-compatibility API. For a PIN-protected Silo p
 For Void, use the Jellyfin username and password.
 
 Jellyswarrm's user setup links the existing accounts from each server to one local Jellyswarrm user. Link the Plexy, Binge and Void account mappings to the same local user so the unified client sees all three libraries.
+
+*If the Silo host exposes port 8096 publicly, use the HTTP address shown. If its administrator has placed the Jellyfin listener behind a separate HTTPS reverse-proxy hostname, use that hostname instead. Silo's compatibility listener must also be enabled in Admin → Integrations → Compatibility. The normal HTTPS web address on port 443 may point to Silo's native API and will not necessarily route Jellyfin API requests. Because the compatibility listener is HTTP by default, do not send account passwords over an untrusted public network; use a properly configured HTTPS reverse proxy. You do not have admin access to these Silo servers, so this enablement/exposure requirement may need the server owner.
 
 **Compatibility note:** Silo documents a supported subset of Jellyfin 12.1, not the entire Jellyfin API. Jellyswarrm is designed for Jellyfin servers. The Silo endpoints are therefore a compatibility integration that must be confirmed against the running services; an endpoint accepting a login does not by itself prove every browse and playback operation works. If a server reports offline or fails indexing, keep its credentials private and share the relevant error text only.
 
