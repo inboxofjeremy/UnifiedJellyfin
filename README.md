@@ -29,12 +29,13 @@ This deployment packages the upstream [Jellyswarrm](https://github.com/LLukas22/
    | `JELLYSWARRM_PASSWORD` | Choose a long, unique password |
    | `JELLYSWARRM_DEDUPLICATE_MEDIA` | `true` |
    | `JELLYSWARRM_MERGE_LIBRARIES` | `true` |
-   | `JELLYSWARRM_CATALOG_CACHE_DISK_MB` | `1024` |
-   | `JELLYSWARRM_CATALOG_CACHE_SIZE_MB` | `256` |
+   | `JELLYSWARRM_CATALOG_CACHE_DISK_MB` | `0` |
+   | `JELLYSWARRM_CATALOG_CACHE_SIZE_MB` | `64` |
 
    Do not use the example/default admin password from upstream documentation.
 5. Generate a Railway public domain for the service. The app listens on Railway's assigned `PORT`.
-6. Open `https://YOUR-DOMAIN/ui` and sign in with the admin credentials above.
+6. On the Free plan, keep the disk catalog cache disabled (`0`) because the included volume is only 0.5 GB. The 64 MiB listing-cache setting is a conservative starting point, not a guarantee that a combined library of this size fits within the 0.5 GB RAM limit. The SQLite database, in-memory library copies and active scans also consume resources.
+7. Open `https://YOUR-DOMAIN/ui` and sign in with the admin credentials above.
 
 ## Add the three source servers
 
