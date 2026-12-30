@@ -1,0 +1,67 @@
+# Unified Jellyfin
+
+A single Jellyfin-compatible front end for the three existing media servers:
+
+- **Plexy** — Silo: `https://silo.nimrod.to`
+- **Binge** — Silo: `https://bmsilo1.appboxmanager.xyz`
+- **Void** — Jellyfin: `https://jellyfin.voidmedia.co.uk`
+
+This deployment packages the upstream [Jellyswarrm](https://github.com/LLukas22/Jellyswarrm) server. It indexes the connected libraries and presents them as one Jellyfin server. Duplicate movies, series, seasons and episodes are merged by provider IDs; playback versions remain selectable.
+
+## Important design choices
+
+- **Redirect playback:** media bytes go from the original media server to the playback device. Railway handles the unified Jellyfin API and library index, not the large video streams.
+- **Persistent index:** mount a Railway Volume at `/app/data`. This stores the database, configuration and catalog cache.
+- **Daily refresh:** Jellyswarrm maintains its index using server change notifications and cache refreshes. It does not require a daily full library rescan.
+- **No artwork/media mirroring:** this service does not download or mirror the original media files.
+- The separate `Kidsmovies` project is not used or modified.
+
+## Deploy on Railway
+
+1. Create a Railway project and deploy this GitHub repository.
+2. Set the service's **Builder** to Dockerfile (Railway detects the root `Dockerfile`).
+3. Add a persistent Volume mounted at **`/app/data`**. Do this before relying on the service; otherwise its database/configuration can be lost on redeploy.
+4. Add these Railway Variables:
+
+   | Variable | Value |
+   |---|---|
+   | `JELLYSWARRM_USERNAME` | Choose an admin username |
+   | `JELLYSWARRM_PASSWORD` | Choose a long, unique password |
+   | `JELLYSWARRM_DEDUPLICATE_MEDIA` | `true` |
+   | `JELLYSWARRM_MERGE_LIBRARIES` | `true` |
+   | `JELLYSWARRM_CATALOG_CACHE_DISK_MB` | `1024` |
+   | `JELLYSWARRM_CATALOG_CACHE_SIZE_MB` | `256` |
+
+   Do not use the example/default admin password from upstream documentation.
+5. Generate a Railway public domain for the service. The app listens on Railway's assigned `PORT`.
+6. Open `https://YOUR-DOMAIN/ui` and sign in with the admin credentials above.
+
+## Add the three source servers
+
+In the Jellyswarrm admin UI, open **Servers → Add server**. Add each endpoint using the exact base URL shown below, without an extra path:
+
+| Display name | Server URL | Streaming |
+|---|---|---|
+| Plexy | `https://silo.nimrod.to` | **Redirect** |
+| Binge | `https://bmsilo1.appboxmanager.xyz` | **Redirect** |
+| Void | `https://jellyfin.voidmedia.co.uk` | **Redirect** |
+
+Silo exposes a documented Jellyfin-compatibility API. For a PIN-protected Silo profile, its Jellyfin sign-in contract uses the profile-qualified username `account#Profile` and the account password with the profile PIN appended as `password#PIN`. Use the exact account/profile values for each Silo server. Do not put credentials in this repository or in a GitHub file.
+
+For Void, use the Jellyfin username and password.
+
+Jellyswarrm's user setup links the existing accounts from each server to one local Jellyswarrm user. Link the Plexy, Binge and Void account mappings to the same local user so the unified client sees all three libraries.
+
+**Compatibility note:** Silo documents a supported subset of Jellyfin 12.1, not the entire Jellyfin API. Jellyswarrm is designed for Jellyfin servers. The Silo endpoints are therefore a compatibility integration that must be confirmed against the running services; an endpoint accepting a login does not by itself prove every browse and playback operation works. If a server reports offline or fails indexing, keep its credentials private and share the relevant error text only.
+
+## Install in a Jellyfin-compatible app
+
+After the source servers are connected and indexed, use the Railway public URL as the server address in the client. Sign in with the local Jellyswarrm user created in its UI.
+
+## Playback and bandwidth
+
+Use **Redirect** for all three backends. In this mode, the client must be able to reach the source server directly. Do not switch to Proxy for normal playback: Proxy relays media through Railway and can consume substantial bandwidth.
+
+## License and upstream
+
+This repository is a deployment wrapper around the upstream Jellyswarrm container image, not a copy of its source. Jellyswarrm is GPL-2.0; see the [upstream project](https://github.com/LLukas22/Jellyswarrm) and its license. The upstream project and Silo compatibility documentation are linked here for attribution and operational reference.
